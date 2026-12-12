@@ -98,6 +98,7 @@ APPS=(
     raycast
     puremac
     claude-code@latest
+    tailscale-app
 
     # optional:
     #
