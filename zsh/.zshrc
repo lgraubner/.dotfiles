@@ -142,7 +142,7 @@ alias top="htop"
 alias du="ncdu --color dark -rr --exclude .git --exclude node_modules"
 
 # use neovim
-alias vim=$(which nvim)
+alias vim=nvim
 
 # get current git branch
 function current_branch() {

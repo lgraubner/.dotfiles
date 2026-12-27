@@ -29,4 +29,4 @@ case ":$PATH:" in
   *) export PATH="$PNPM_HOME:$PATH" ;;
 esac
 
-source "/Users/larsgraubner/.local/share/bob/env/env.sh"
+export PATH="$HOME/Library/Application Support/bob/nvim-bin:$PATH"

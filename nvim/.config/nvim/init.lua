@@ -794,6 +794,48 @@ require('lazy').setup({
       })
       require('mason-tool-installer').setup { ensure_installed = ensure_installed }
 
+      -- Like `oxlint --disable-nested-config`: vendored repos ship their own .oxlintrc.json with plugins that are not installed.
+      vim.lsp.config('oxlint', { settings = { disableNestedConfig = true } })
+
+      -- TypeScript 7 is native: it ships no tsserver.js for ts_ls, but its own `tsc --lsp`.
+      -- Pick the server per project from the TypeScript version in its node_modules.
+      local function typescript_major(bufnr)
+        local root = vim.fs.root(bufnr, { { 'package-lock.json', 'yarn.lock', 'pnpm-lock.yaml', 'bun.lockb', 'bun.lock' }, { '.git' } })
+        if not root then
+          return nil
+        end
+        local ok, lines = pcall(vim.fn.readfile, vim.fs.joinpath(root, 'node_modules/typescript/package.json'))
+        if not ok then
+          return nil
+        end
+        local version = vim.version.parse(vim.json.decode(table.concat(lines, '\n')).version or '')
+        return version and version.major
+      end
+
+      local function attach_when(server, wants_native, overrides)
+        local default_root_dir = vim.lsp.config[server].root_dir
+        vim.lsp.config(
+          server,
+          vim.tbl_extend('force', overrides or {}, {
+            root_dir = function(bufnr, on_dir)
+              local major = typescript_major(bufnr)
+              if (major ~= nil and major >= 7) == wants_native then
+                default_root_dir(bufnr, on_dir)
+              end
+            end,
+          })
+        )
+      end
+
+      attach_when('ts_ls', false)
+      -- tsc only attaches with TypeScript 7 in node_modules, so start that binary instead of whatever `tsc` is on PATH.
+      attach_when('tsc', true, {
+        cmd = function(dispatchers, config)
+          return vim.lsp.rpc.start({ vim.fs.joinpath(config.root_dir, 'node_modules/.bin/tsc'), '--lsp', '--stdio' }, dispatchers)
+        end,
+      })
+      vim.lsp.enable 'tsc'
+
       require('mason-lspconfig').setup {
         ensure_installed = {}, -- explicitly set to an empty table (Kickstart populates installs via mason-tool-installer)
         automatic_installation = false,
