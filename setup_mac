@@ -78,6 +78,7 @@ PACKAGES=(
     yt-dlp
     direnv
     gitleaks
+    tree-sitter-cli
 )
 
 # unlink node package which is installed as dependency, but later installed via n
@@ -115,8 +116,8 @@ brew cleanup
 
 ## Neovim
 if test ! $(which nvim); then
-    fancy_echo "Installing Neovim v0.11.7..."
-    bob use v0.11.7
+    fancy_echo "Installing Neovim v0.13.0..."
+    bob use v0.13.0
 fi
 
 
